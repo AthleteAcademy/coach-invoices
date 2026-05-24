@@ -191,7 +191,8 @@
     font-weight: 500;
     color: var(--text-dim);
   }
-  label.field .req { color: var(--accent); margin-left: 4px; font-weight: 700; }
+  label.field .field-title { display: inline-block; }
+  label.field .req { color: var(--accent); margin-left: 4px; font-weight: 700; white-space: nowrap; }
 
   input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
   input[type="date"], input[type="time"], select, textarea {
@@ -675,23 +676,119 @@
   }
 
   /* =========================
-     RESPONSIVE
+     RESPONSIVE — mobile
      ========================= */
   @media (max-width: 768px) {
-    .grid, .grid-3 { grid-template-columns: 1fr; }
+    .app { padding: 14px 12px 40px; }
+
+    /* Brand header: stack tighter, drop the long right-side blurb */
+    header.brand {
+      gap: 10px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    header.brand > div:last-child:not(.brand-left) { display: none; }
+    .brand-mark { width: 40px; height: 40px; border-radius: 10px; }
+    .brand-title { font-size: 15px; line-height: 1.2; }
+    .brand-sub { font-size: 11px; }
+
+    /* Tabs: scroll horizontally instead of wrapping mid-word */
+    .tabs {
+      -webkit-overflow-scrolling: touch;
+      gap: 4px;
+      padding: 5px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      flex: 0 0 auto;
+      padding: 9px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .tab .step-num {
+      margin-right: 6px;
+      width: 18px; height: 18px;
+      line-height: 18px;
+      font-size: 11px;
+    }
+
+    /* Cards: tighter padding, smaller headings */
+    .card { padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 16px; }
+    .card .card-sub { font-size: 12px; margin-bottom: 14px; }
+
+    /* Form grids: single column */
+    .grid, .grid-3 { grid-template-columns: 1fr; gap: 12px; }
+
+    /* Inputs: 16px font prevents iOS Safari auto-zoom on focus */
+    input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
+    input[type="date"], input[type="time"], select, textarea {
+      font-size: 16px;
+      padding: 12px 13px;
+    }
+    label.field { font-size: 13px; gap: 5px; }
+    .helper { font-size: 11px; line-height: 1.4; }
+    .save-note { font-size: 11px; padding: 6px 10px; margin-bottom: 14px; }
+
+    /* Radio pills (VAT toggle): touch-friendly */
+    .radio-pill { padding: 11px 14px; font-size: 15px; }
+
+    /* Buttons: full-width for primary actions, easier tap targets */
+    .btn { padding: 12px 16px; font-size: 14px; min-height: 44px; }
+    .btn-sm { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+
+    /* Line items: stack each field on its own row for clarity */
     .line-item {
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+      padding: 14px;
     }
-    .line-item .li-remove { grid-column: 2; justify-self: end; }
-    .invoice-doc { padding: 28px 22px; }
-    .invoice-doc .doc-header { flex-direction: column; align-items: flex-start; }
-    .invoice-doc .doc-meta { text-align: left; }
-    .invoice-doc .doc-parties, .invoice-doc .work-grid { grid-template-columns: 1fr; gap: 18px; }
+    .line-item > div:nth-child(1),
+    .line-item > div:nth-child(2) { grid-column: 1 / -1; }
+    .line-item .li-label { font-size: 10px; }
+    .line-item input, .line-item select { font-size: 16px; padding: 10px 12px; }
+    .li-amount { font-size: 14px; padding: 10px 12px; }
+    .li-remove {
+      grid-column: 2;
+      justify-self: end;
+      width: 40px; height: 40px;
+    }
+
+    /* Totals + errors */
     .totals { max-width: 100%; }
-    .tab { font-size: 13px; padding: 10px 12px; }
-    .tab .step-num { margin-right: 6px; }
-    .app { padding: 18px 14px 50px; }
+    .errors { font-size: 12px; }
+
+    /* Preview toolbar: stack neatly */
+    .preview-toolbar { padding: 12px; gap: 8px; }
+    .preview-toolbar .btn { flex: 1 1 calc(50% - 4px); }
+    .preview-toolbar .btn:first-child { flex: 1 1 100%; }
+    .suggested-filename { font-size: 11px; flex-basis: 100%; padding: 8px 10px; }
+
+    /* Invoice doc preview (on screen only — print rules unchanged) */
+    .invoice-doc { padding: 24px 18px; }
+    .invoice-doc .doc-header { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .invoice-doc .doc-meta { text-align: left; }
+    .invoice-doc .doc-meta .doc-title { font-size: 19px; }
+    .invoice-doc .doc-parties { grid-template-columns: 1fr; gap: 16px; margin-bottom: 18px; }
+    .invoice-doc table { font-size: 12px; }
+    .invoice-doc thead th { padding: 8px 8px; font-size: 10px; }
+    .invoice-doc tbody td { padding: 9px 8px; font-size: 12px; }
+    .invoice-doc .doc-totals .box { min-width: 100%; }
+
+    /* Modal: fit smaller screens */
+    .modal { padding: 20px; }
+    .modal h3 { font-size: 16px; }
+    .modal p { font-size: 13px; }
+
+    .admin-note { font-size: 11px; padding: 12px; }
+  }
+
+  /* Very small phones */
+  @media (max-width: 380px) {
+    .brand-title { font-size: 14px; }
+    .tab { padding: 8px 10px; font-size: 12px; }
+    .card { padding: 14px; }
   }
 
   /* =========================
@@ -791,7 +888,7 @@
 
       <div class="grid">
         <label class="field full">
-          Coach full name<span class="req">*</span>
+          <span class="field-title">Coach full name<span class="req">*</span></span>
           <input type="text" id="d-name" placeholder="e.g. Fintan Gunne" />
           <span class="helper">Used for your invoice request reference and signed-off declaration.</span>
         </label>
@@ -905,12 +1002,12 @@
 
       <div class="grid">
         <label class="field">
-          Invoice request date<span class="req">*</span>
+          <span class="field-title">Invoice request date<span class="req">*</span></span>
           <input type="date" id="r-date" />
         </label>
 
         <label class="field">
-          Work type<span class="req">*</span>
+          <span class="field-title">Work type<span class="req">*</span></span>
           <select id="r-work-type">
             <option value="1-to-1 Session">1-to-1 Session</option>
             <option value="Small Group Session">Small Group Session</option>
