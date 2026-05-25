@@ -961,20 +961,20 @@
 
     <div class="card">
       <h2>Default rates <span style="font-weight:400; color: var(--text-muted); font-size:13px;">(optional)</span></h2>
-      <p class="card-sub">Used as defaults when adding new line items. You can always override per request.</p>
+      <p class="card-sub">Set the rates you charge so new line items fill in automatically. Override on any line if needed.</p>
 
       <div class="grid-3">
         <label class="field">
-          Default hourly rate (€)
-          <input type="number" id="d-rate-hour" min="0" step="0.01" placeholder="0.00" />
+          1-to-1 Session (€ per session)
+          <input type="number" id="d-rate-1to1" min="0" step="0.01" placeholder="0.00" />
         </label>
         <label class="field">
-          Default session rate (€)
-          <input type="number" id="d-rate-session" min="0" step="0.01" placeholder="0.00" />
+          Camp (€ per hour)
+          <input type="number" id="d-rate-camp" min="0" step="0.01" placeholder="0.00" />
         </label>
         <label class="field">
-          Default day rate (€)
-          <input type="number" id="d-rate-day" min="0" step="0.01" placeholder="0.00" />
+          Sunday Academy (€ per session)
+          <input type="number" id="d-rate-sunday" min="0" step="0.01" placeholder="0.00" />
         </label>
       </div>
     </div>
@@ -1010,10 +1010,8 @@
           <span class="field-title">Work type<span class="req">*</span></span>
           <select id="r-work-type">
             <option value="1-to-1 Session">1-to-1 Session</option>
-            <option value="Small Group Session">Small Group Session</option>
             <option value="Camp">Camp</option>
             <option value="Sunday Academy">Sunday Academy</option>
-            <option value="Workshop">Workshop</option>
             <option value="Other">Other</option>
           </select>
         </label>
@@ -1337,9 +1335,9 @@
     payOther: $('#d-pay-other').value.trim(),
     vatRegistered: document.querySelector('input[name="d-vat"]:checked').value,
     vatNumber: $('#d-vat-number').value.trim(),
-    rateHour: $('#d-rate-hour').value,
-    rateSession: $('#d-rate-session').value,
-    rateDay: $('#d-rate-day').value
+    rate1to1: $('#d-rate-1to1').value,
+    rateCamp: $('#d-rate-camp').value,
+    rateSunday: $('#d-rate-sunday').value
   });
 
   const writeDetailsToDOM = (d) => {
@@ -1358,9 +1356,9 @@
     $$('#d-vat-toggle .radio-pill').forEach(p => p.classList.toggle('active', p.dataset.val === vat));
     $('#d-vat-num-wrap').style.display = vat === 'Yes' ? '' : 'none';
     $('#d-vat-number').value = d.vatNumber || '';
-    $('#d-rate-hour').value = d.rateHour || '';
-    $('#d-rate-session').value = d.rateSession || '';
-    $('#d-rate-day').value = d.rateDay || '';
+    $('#d-rate-1to1').value = d.rate1to1 || '';
+    $('#d-rate-camp').value = d.rateCamp || '';
+    $('#d-rate-sunday').value = d.rateSunday || '';
   };
 
   const loadDetails = () => {
@@ -1460,23 +1458,34 @@
   // ---------- Line items ----------
   const DESCRIPTION_OPTIONS = [
     '1-to-1 Session',
-    'Small Group Session',
     'Camp',
     'Sunday Academy',
-    'Workshop',
     'Other'
   ];
 
-  const newLineItem = () => {
+  // Maps a work-type description to its default rate + the natural qty unit
+  const defaultsFor = (description) => {
     const d = state.details || {};
+    switch (description) {
+      case '1-to-1 Session':   return { rate: Number(d.rate1to1)   || 0, qtyType: 'Sessions' };
+      case 'Camp':             return { rate: Number(d.rateCamp)   || 0, qtyType: 'Hours' };
+      case 'Sunday Academy':   return { rate: Number(d.rateSunday) || 0, qtyType: 'Sessions' };
+      default:                 return { rate: 0,                       qtyType: 'Sessions' };
+    }
+  };
+
+  const newLineItem = () => {
+    const desc = state.request.workType || '1-to-1 Session';
+    const def = defaultsFor(desc);
     return {
       id: 'li_' + Math.random().toString(36).slice(2, 9),
       date: state.request.date || todayISO(),
-      description: state.request.workType || '1-to-1 Session',
+      description: desc,
       descriptionOther: '',
-      qtyType: 'Sessions',
+      qtyType: def.qtyType,
       qty: 1,
-      rate: Number(d.rateSession) || 0
+      rate: def.rate,
+      rateManuallySet: false
     };
   };
 
@@ -1484,14 +1493,6 @@
   const effectiveDescription = (it) => {
     if (it.description === 'Other') return (it.descriptionOther || '').trim() || 'Other';
     return it.description || '';
-  };
-
-  const defaultRateFor = (qtyType) => {
-    const d = state.details || {};
-    if (qtyType === 'Hours') return Number(d.rateHour) || 0;
-    if (qtyType === 'Days') return Number(d.rateDay) || 0;
-    if (qtyType === 'Sessions') return Number(d.rateSession) || 0;
-    return 0;
   };
 
   const renderLineItems = () => {
@@ -1550,16 +1551,23 @@
             v = Math.max(0, Number(v) || 0);
           }
           item[f] = v;
-          // If qtyType changes, fill rate with the matching default when current rate is 0/empty
-          if (f === 'qtyType') {
-            const def = defaultRateFor(v);
-            if ((!item.rate || Number(item.rate) === 0) && def > 0) {
-              item.rate = def;
-              row.querySelector('[data-field="rate"]').value = def;
-            }
+          // Mark rate as manually overridden the moment the coach types in the rate field
+          if (f === 'rate') {
+            item.rateManuallySet = true;
           }
-          // Toggle "Other" text input visibility when description changes
+          // Description change: re-apply the matching default rate + qty unit
           if (f === 'description') {
+            const def = defaultsFor(v);
+            // Always update qtyType to the natural unit for this work type
+            item.qtyType = def.qtyType;
+            const qtySel = row.querySelector('[data-field="qtyType"]');
+            if (qtySel) qtySel.value = def.qtyType;
+            // Re-apply default rate UNLESS the coach manually overrode it earlier
+            if (!item.rateManuallySet) {
+              item.rate = def.rate;
+              row.querySelector('[data-field="rate"]').value = def.rate || '';
+            }
+            // Toggle the "Other" free-text input
             const otherInp = row.querySelector('[data-field="descriptionOther"]');
             if (otherInp) otherInp.style.display = v === 'Other' ? '' : 'none';
             if (v !== 'Other') { item.descriptionOther = ''; if (otherInp) otherInp.value = ''; }
